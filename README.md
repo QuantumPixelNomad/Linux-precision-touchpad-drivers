@@ -46,6 +46,9 @@ files.
 
 ## Install
 
+For GNOME Wayland, see the [experimental GNOME setup](docs/GNOME.md).
+The packages, installer and settings application below are for Plasma.
+
 You need Kubuntu (or another Plasma 6 distro with apt) and Python 3.11+.
 
 **Option 1: .deb package.** Download `winptp_<version>_all.deb` from the
