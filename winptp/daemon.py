@@ -83,9 +83,11 @@ def find_touchpad(name_hint=None):
     return None
 
 
-def find_keyboards():
+def find_keyboards(paths=None):
     kbds = []
-    for path in evdev.list_devices():
+    if paths is None:
+        paths = evdev.list_devices()
+    for path in paths:
         try:
             dev = evdev.InputDevice(path)
         except OSError:
@@ -487,8 +489,11 @@ def now_ms():
     return time.monotonic() * 1000.0
 
 
-def run(cfg, name_hint=None, dry_run=False):
-    pad = find_touchpad(name_hint)
+def run(cfg, name_hint=None, dry_run=False, *, session=None):
+    """A desktop session can scope devices and end the grab on disconnect."""
+    if session and dry_run:
+        raise ValueError("A live desktop session requires virtual output")
+    pad = session.pad if session else find_touchpad(name_hint)
     if pad is None:
         log.error("no precision touchpad found")
         return 2
@@ -512,12 +517,17 @@ def run(cfg, name_hint=None, dry_run=False):
             cfg.pinch_native = False
             engine.cfg.pinch_native = False
     out = None if dry_run else Output(pinchpad)
-    kbds = find_keyboards()
-    log.info("watching %d keyboard(s) for disable-while-typing", len(kbds))
-    if not dry_run:
-        pad.grab()
     gate = GestureGate() if gestures else None
+    grabbed = False
+    kbds = []
     try:
+        kbds = find_keyboards(session.keyboard_paths if session else None)
+        log.info("watching %d keyboard(s) for disable-while-typing", len(kbds))
+        if session and not session.ready(out.pointer, reader):
+            return 0
+        if not dry_run:
+            pad.grab()
+            grabbed = True
         fds = {pad.fd: pad}
         for k in kbds:
             fds[k.fd] = k
@@ -528,8 +538,13 @@ def run(cfg, name_hint=None, dry_run=False):
                 timeouts.append(passthrough.next_timeout(now))
             timeouts = [x for x in timeouts if x is not None]
             timeout = min(timeouts) if timeouts else None
-            r, _, _ = select.select(list(fds), [], [],
-                                    None if timeout is None else timeout / 1000.0)
+            seconds = None if timeout is None else timeout / 1000.0
+            if session:
+                r = session.wait(list(fds), seconds)
+                if r is None:
+                    return 0
+            else:
+                r, _, _ = select.select(list(fds), [], [], seconds)
             actions = []
             for fd in r:
                 dev = fds[fd]
@@ -566,14 +581,17 @@ def run(cfg, name_hint=None, dry_run=False):
                 else:
                     out.apply(actions)
     finally:
-        if not dry_run:
+        if grabbed:
             try:
                 pad.ungrab()
             except OSError:
                 pass
+        if out:
             out.close()
-            if passthrough:
-                passthrough.close()
+        if passthrough:
+            passthrough.close()
+        for keyboard in kbds:
+            keyboard.close()
 
 
 def main(argv=None):
