@@ -1,0 +1,29 @@
+[Unit]
+Description=winptp driver for a GNOME session
+After=systemd-udevd.service
+PartOf=winptp-gnome.socket
+CollectMode=inactive-or-failed
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/winptp-gnome
+StandardInput=socket
+DynamicUser=yes
+User=winptp-session
+# Check logind as the temporary user before the privileged opener runs.
+ExecCondition=/usr/bin/python3 -sEB -m winptp.gnome.driver --check-session @UID@
+# Open input devices, then switch to the same temporary account.
+ExecStart=!/usr/bin/python3 -sEB -m winptp.gnome.driver @UID@
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+DevicePolicy=closed
+DeviceAllow=char-input r
+DeviceAllow=/dev/uinput rw
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+TimeoutStopSec=3

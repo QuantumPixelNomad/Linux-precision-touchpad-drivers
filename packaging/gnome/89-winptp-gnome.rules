@@ -1,0 +1,3 @@
+# Mutter has a separate acceleration profile for trackballs. Only tag the
+# virtual pointer emitted by winptp. Retain ID_INPUT_MOUSE for libinput.
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", DEVPATH=="/devices/virtual/input/*", ATTRS{name}=="winptp pointer", ATTRS{id/bustype}=="0006", ATTRS{id/vendor}=="1d6b", ATTRS{id/product}=="5054", ENV{ID_INPUT_TRACKBALL}="1"

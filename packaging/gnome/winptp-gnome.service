@@ -1,0 +1,16 @@
+[Unit]
+Description=winptp GNOME Wayland session
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+ConditionEnvironment=XDG_SESSION_TYPE=wayland
+ConditionUser=@UID@
+
+[Service]
+WorkingDirectory=/opt/winptp-gnome
+ExecStart=/usr/bin/python3 -sEB -m winptp.gnome.client
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

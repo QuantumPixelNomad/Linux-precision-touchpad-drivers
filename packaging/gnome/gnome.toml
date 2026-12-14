@@ -1,0 +1,13 @@
+# GNOME Wayland. Display scale and disable-while-typing follow the session.
+mode = "windows"
+cursor_speed = 10
+tap_three = "middle"
+tap_four = "super+v"
+swipe3_up = "super"
+swipe3_down = "esc"
+swipe3_horizontal = "alttab"
+alt_tab_rows = false
+swipe4_up = "super+a"
+swipe4_down = "esc"
+swipe4_left = "super+pagedown"
+swipe4_right = "super+pageup"
